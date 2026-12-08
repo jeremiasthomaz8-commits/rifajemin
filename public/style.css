@@ -83,14 +83,21 @@ main { min-height: 56vh; }
 .notice.error { background: #f6e9e7; }
 .row { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
 
-.hero { display: grid; position: relative; align-items: center; isolation: isolate; padding-block: 1.45rem 1.15rem; overflow: hidden; }
+.hero {
+  display: grid;
+  position: relative;
+  align-items: center;
+  isolation: isolate;
+  padding-block: 2.25rem;
+  overflow: hidden;
+}
 .hero-copy { position: relative; z-index: 1; }
-.hero h1 { font-size: clamp(1.9rem, 8.5vw, 4.85rem); line-height: .99; letter-spacing: -.06em; }
+.hero h1 { font-size: clamp(2rem, 9.9vw, 3.05rem); line-height: .99; letter-spacing: -.06em; }
 .hero h1 .title-dot { color: #66817f; }
-.hero p { margin-block: .65rem .8rem; max-width: 29rem; color: var(--muted); }
+.hero p { margin-block: .85rem 1.1rem; max-width: 29rem; color: var(--muted); text-wrap: pretty; }
 .hero-art { display: none; }
 .photo-arch {
-  width: min(75%, 17rem);
+  width: min(84%, 23rem);
   aspect-ratio: .95;
   overflow: hidden;
   border: 1px solid #a6ada2;
@@ -281,7 +288,12 @@ td small { display: block; color: var(--muted); white-space: nowrap; }
 }
 @media (min-width: 500px) {
   .wrap { width: min(100% - 3rem, 71rem); }
-  .hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: .9rem; }
+  .hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(1.2rem, 3vw, 2.75rem);
+    padding-block: 2.75rem;
+  }
+  .hero h1 { font-size: clamp(2.25rem, 6.2vw, 3.2rem); }
   .hero .title-break { display: block; }
   .hero-art { display: grid; position: relative; justify-items: center; align-items: center; align-self: stretch; min-height: 14rem; }
   .grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
@@ -291,9 +303,9 @@ td small { display: block; color: var(--muted); white-space: nowrap; }
 @media (min-width: 760px) {
   .wrap { width: min(100% - 4rem, 71rem); }
   .site-header { min-height: 4.6rem; }
-  .hero { padding-block: 1.5rem 1.75rem; }
-  .hero h1 { font-size: clamp(3.2rem, 6.35vw, 4.85rem); }
-  .hero p { margin-block: .8rem 1rem; font-size: 1.04rem; }
+  .hero { padding-block: clamp(3rem, 5.5vw, 4.8rem) clamp(3.15rem, 5.75vw, 5rem); }
+  .hero h1 { font-size: clamp(3.3rem, 6.9vw, 5.95rem); }
+  .hero p { margin-block: 1rem 1.35rem; font-size: 1.06rem; }
   .campaign-strip { grid-template-columns: .85fr 1.1fr 1.3fr; padding-block: 1.025rem; padding-inline: 1.5rem; }
   .campaign-strip > :nth-child(2) { padding-left: 1.4rem; }
   .campaign-strip .progress-wrap { grid-column: auto; padding-left: 1.4rem; border-left: 1px solid var(--rule); gap: .5rem; }
