@@ -127,6 +127,13 @@ test('inscrição gratuita usa um convite individual e o sorteio independe de co
   await call('/admin/sorteio/convites', { count: 2 }, cookie);
   const dashboard = await (await call('/admin/sorteio', undefined, cookie)).json();
   const [a, b] = dashboard.invitations;
+  assert.equal(dashboard.releasedAt, null);
+  assert.equal((await call('/sorteio')).status, 404);
+  assert.equal((await call('/sorteio/inscricao', { code: a.token, name: 'Convidada' })).status, 404);
+  assert.equal((await call('/admin/sorteio/liberar', {})).status, 401);
+  const opening = await (await call('/admin/sorteio/liberar', {}, cookie)).json();
+  assert.ok(opening.releasedAt > 0);
+  assert.equal((await call('/sorteio')).status, 200);
   const registered = await (await call('/sorteio/inscricao', { code: a.token, name: 'Convidada' })).json();
   assert.equal(registered.code, a.code);
   assert.equal((await call('/sorteio/inscricao', { code: a.token, name: 'Outro nome' })).status, 409);

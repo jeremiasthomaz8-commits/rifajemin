@@ -1,8 +1,7 @@
 import { api, date, escape, main, money, perform } from './ui.mjs';
 
-export async function drawScreen() {
+export function drawScreen(data) {
   document.title = 'Rifa gratuita do casamento | Jeremias & Yasmin';
-  const data = await api('/sorteio');
   const code = new URLSearchParams(location.hash.slice(1)).get('convite') ?? '';
   main.innerHTML = `<section class="receipt surface" aria-labelledby="draw-title">
     <img class="receipt-mark" src="/brand/concha-oficial.svg" alt="" width="40" height="39">

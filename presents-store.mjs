@@ -11,6 +11,11 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
   const order = id => get('SELECT * FROM gift_orders WHERE id = ?', id);
   const orderNumbers = id => all('SELECT number FROM gift_order_numbers WHERE order_id = ? ORDER BY number', id).map(x => x.number);
   const draw = () => get('SELECT * FROM guest_draw');
+  const drawRelease = () => get('SELECT released_at FROM guest_draw_release WHERE id = 1');
+
+  function requireDrawRelease() {
+    if (!drawRelease()) throw new DemoError(404, 'Página não encontrada.');
+  }
 
   function sign(kind, id) {
     const signature = createHmac('sha256', secret).update(kind + ':' + id).digest('base64url');
@@ -127,11 +132,16 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
     })) };
   }
 
-  function drawPublic() {
+  function drawDetails() {
     const winner = draw();
     return { prize, closed: Boolean(winner), result: winner?.published_at == null ? null : {
       code: get('SELECT code FROM guest_invitations WHERE id = ?', winner.winner).code, date: winner.drawn_at
     } };
+  }
+
+  function drawPublic() {
+    requireDrawRelease();
+    return drawDetails();
   }
 
   function invite(count) {
@@ -146,6 +156,7 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
   }
 
   function enter({ code, name }) {
+    requireDrawRelease();
     const id = verify('invite', code);
     if (!id) throw new DemoError(404, 'Convite inválido. Confira o link enviado pelo casal.');
     const guest = typeof name === 'string' ? name.trim() : '';
@@ -164,14 +175,22 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
   function drawAdmin() {
     const invitations = all('SELECT * FROM guest_invitations ORDER BY rowid');
     const winner = draw();
-    return { ...drawPublic(), invitations: invitations.map(row => ({
+    return { ...drawDetails(), releasedAt: drawRelease()?.released_at ?? null, invitations: invitations.map(row => ({
       token: sign('invite', row.id), code: row.code, name: row.name, enteredAt: row.entered_at
     })), winner: winner && { ...get('SELECT code, name FROM guest_invitations WHERE id = ?', winner.winner),
       date: winner.drawn_at, actor: winner.actor, entries: JSON.parse(winner.entries).length, publishedAt: winner.published_at } };
   }
 
+  function releaseDraw(actor) {
+    return transaction(() => {
+      run('INSERT INTO guest_draw_release VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING', clock(), actor);
+      return drawAdmin();
+    });
+  }
+
   function drawInvited(actor) {
     return transaction(() => {
+      requireDrawRelease();
       if (draw()) return drawAdmin();
       const ids = all('SELECT id FROM guest_invitations WHERE entered_at IS NOT NULL ORDER BY id').map(row => row.id);
       if (!ids.length) throw new DemoError(409, 'Aguarde pelo menos uma inscrição para realizar o sorteio.');
@@ -183,6 +202,7 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
 
   function publishDraw() {
     return transaction(() => {
+      requireDrawRelease();
       if (!draw()) throw new DemoError(409, 'Realize o sorteio antes de publicar.');
       run('UPDATE guest_draw SET published_at = ? WHERE id = 1 AND published_at IS NULL', clock());
       return drawAdmin();
@@ -190,5 +210,5 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
   }
 
   return { readOrder, giftView, giftState, prepareGift, reconcileGift, giftAdmin, drawPublic, invite, enter,
-    drawAdmin, drawInvited, publishDraw };
+    drawAdmin, releaseDraw, drawInvited, publishDraw };
 }

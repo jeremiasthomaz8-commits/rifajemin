@@ -16,8 +16,8 @@ export async function dashboardScreen(actor) {
       const { name, code, date: drawnAt, entries, publishedAt, actor: organizer } = draw.winner;
       return `<div class="draw-result"><div><h3>${escape(name)}</h3>
         <strong class="draw-code">${escape(code)}</strong><p>${entries} inscrições · ${actors[organizer]} · ${date(drawnAt)} (Brasília)</p></div></div>
-        ${publishedAt ? '<p>Resultado publicado.</p>' :
-        '<button class="button" type="button" data-action="sorteio/publicar">Publicar resultado</button>'}`;
+        ${publishedAt ? '<p>Resultado publicado.</p>' : draw.releasedAt !== null ?
+        '<button class="button" type="button" data-action="sorteio/publicar">Publicar resultado</button>' : ''}`;
     }
     const entered = draw.invitations.filter(invite => invite.name).length;
     return `<p>Distribua um link individual para cada convidado. ${entered} de ${draw.invitations.length} convites foram usados.</p>
@@ -30,7 +30,7 @@ export async function dashboardScreen(actor) {
           <span>${escape(invite.name || invite.code)}</span>
           <button class="button secondary small" type="button" data-invite="${escape(invite.token)}">Copiar link</button>
         </li>`).join('')}</ul></details>` : ''}
-      <button id="open-draw" class="button" type="button" ${entered ? '' : 'disabled'}>Encerrar inscrições e sortear</button>
+      <button id="open-draw" class="button" type="button" ${entered && draw.releasedAt !== null ? '' : 'disabled'}>Encerrar inscrições e sortear</button>
       <dialog id="draw-dialog" aria-labelledby="confirm-draw-title">
         <button class="close" type="button" data-close aria-label="Fechar confirmação">×</button>
         <h2 id="confirm-draw-title">Confirmar sorteio</h2>
@@ -73,6 +73,10 @@ export async function dashboardScreen(actor) {
       <section class="surface admin-card draw-section" aria-labelledby="admin-draw-title">
         <h2 id="admin-draw-title">Sorteio gratuito dos convidados</h2>
         <p>Prêmio de ${money(draw.prize)}</p>
+        ${draw.releasedAt === null ?
+          `<p>A página de inscrição está oculta. Gere os convites agora e libere o acesso no dia do casamento.</p>
+          <button class="button" id="release-draw" type="button">Liberar inscrições</button>` :
+          `<p>Inscrições liberadas em ${date(draw.releasedAt)} (Brasília).</p>`}
         ${drawPanel()}
       </section>
     </section>`;
@@ -140,6 +144,9 @@ export async function dashboardScreen(actor) {
         location.reload();
       }
       if (button.id === 'open-draw') main.querySelector('#draw-dialog').showModal();
+      if (button.id === 'release-draw' && window.confirm('Liberar agora o acesso à página de inscrição?')) {
+        await action('sorteio/liberar', {}, 'A página de inscrição foi liberada.');
+      }
       if (button.hasAttribute('data-close')) button.closest('dialog').close();
       if (button.dataset.action) await action(button.dataset.action, {}, 'Resultado publicado.');
       if (button.dataset.reconcile) {

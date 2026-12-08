@@ -73,6 +73,7 @@ export function makePresentsRoutes({ accessStore, provider, json, sessionToken }
       return json({ ok: true });
     }
     if (get && path === '/api/admin/sorteio') return json(await use(store => store.drawAdmin()));
+    if (post && path === '/api/admin/sorteio/liberar') return json(await use(store => store.releaseDraw(session.admin_id)));
     if (post && path === '/api/admin/sorteio/convites') {
       await use(store => store.invite(input.count));
       return json({ ok: true });
