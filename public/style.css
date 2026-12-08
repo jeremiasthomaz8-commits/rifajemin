@@ -45,18 +45,6 @@ p + p { margin-top: .7rem; }
 .wrap { width: min(100% - 2rem, 71rem); margin-inline: auto; }
 .skip { position: absolute; left: 1rem; top: -9rem; z-index: 10; padding: .7rem; background: white; }
 .skip:focus { top: 1rem; }
-.demo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .52rem;
-  padding: .45rem 1rem;
-  background: #e5eadc;
-  color: #35483c;
-  font-size: .8rem;
-  font-weight: 650;
-}
-.demo span { width: .45rem; height: .45rem; border-radius: 50%; background: #567252; }
 .site-header { display: flex; justify-content: space-between; align-items: center; gap: .55rem; min-height: 4.05rem; border-bottom: 1px solid var(--rule); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--ink); text-decoration: none; font: 400 clamp(.77rem, 3.15vw, 1.13rem)/1 var(--display); white-space: nowrap; }
 .brand img { width: clamp(26px, 8vw, 37px); height: auto; }
@@ -64,9 +52,8 @@ p + p { margin-top: .7rem; }
 nav { display: flex; align-items: center; gap: clamp(.55rem, 2vw, 1.75rem); font-size: .88rem; }
 nav a { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
-.site-footer { border-top: 1px solid var(--rule); margin-top: 4rem; padding-block: 1.45rem 2rem; display: flex; flex-wrap: wrap; gap: .7rem 2rem; justify-content: space-between; align-items: center; color: var(--muted); font-size: .83rem; }
-.site-footer > img { width: 142px; height: auto; }
-.footer-note { display: inline-flex; align-items: center; gap: .45rem; }
+.site-footer { border-top: 1px solid var(--rule); margin-top: 4rem; padding-block: 1.45rem 2rem; }
+.site-footer > img { display: block; width: 142px; height: auto; }
 main { min-height: 56vh; }
 .button {
   min-height: 2.8rem;
