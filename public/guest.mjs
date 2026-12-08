@@ -1,34 +1,31 @@
-import { api, date, escape, legend, list, main, message, money, pad, perform, showError, statuses, tile } from './ui.mjs';
-
-const closedMessage = 'Todos os números foram confirmados. Aguarde o sorteio.';
+import { api, date, escape, legend, list, main, message, money, perform, showError, statuses, tile } from './ui.mjs';
 
 export async function campaignScreen() {
-  document.title = 'Rifa de casamento | Jeremias & Yasmin';
-  let campaign = await api('/campaign');
+  document.title = 'Presentes de casamento | Jeremias & Yasmin';
+  let campaign = await api('/presentes');
   const selected = new Set();
   let requestKey = '';
   let requestValues = '';
   main.innerHTML = `<section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <h1 id="hero-title">Rifa de <span class="title-break">casamento<span class="title-dot">.</span></span></h1>
-      <p>Selecione os números disponíveis e continue para o Pix de teste.</p>
-      <a class="button" id="hero-cta" href="#numeros">Escolher meus números <span aria-hidden="true">↓</span></a>
+      <h1 id="hero-title">Presentes de <span class="title-break">casamento<span class="title-dot">.</span></span></h1>
+      <p>Escolha uma ou mais cotas para presentear Jeremias e Yasmin pelo Pix.</p>
+      <a class="button" href="#numeros">Escolher minhas cotas <span aria-hidden="true">↓</span></a>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="photo-arch"><img src="/brand/monograma-principal.svg" alt=""></div>
       <img class="hero-leaves" src="/brand/folhagem-oficial.webp" alt="">
     </div>
   </section>
-  <section class="campaign-strip" aria-label="Valores e progresso da rifa">
-    <div><span>Por número</span><strong>${money(campaign.unit)}</strong></div>
-    <div><span>Prêmio simulado via Pix</span><strong>${money(campaign.prize)}</strong></div>
+  <section class="campaign-strip gift-strip" aria-label="Valor e disponibilidade dos presentes">
+    <div><span>Por cota</span><strong>${money(campaign.unit)}</strong></div>
     <div class="progress-wrap">
       <span id="progress-text"></span><progress id="progress" aria-labelledby="progress-text" max="${campaign.size}"></progress>
     </div>
   </section>
   <section class="numbers-section" id="numeros" aria-labelledby="numbers-title">
-    <div class="section-title"><h2 id="numbers-title">Escolha seus números</h2><p>Você pode reservar quantos quiser em um único pedido de teste.</p></div>
-    <div id="public-result" hidden></div>
+    <div class="section-title"><h2 id="numbers-title">Escolha seus presentes</h2><p>Você pode incluir várias cotas no mesmo Pix.</p></div>
+    <p class="notice" id="campaign-notice" role="status" hidden></p>
     <div class="number-layout">
       <div>
         ${legend()}
@@ -45,22 +42,23 @@ export async function campaignScreen() {
   <section class="how" id="como-funciona" aria-labelledby="how-title">
     <h2 id="how-title">Como funciona</h2>
     <ol>
-      <li><h3>Escolha seus números</h3><p>Selecione os favoritos entre 01 e 50. O pedido reúne todos em um só total.</p></li>
-      <li><h3>Registre seu pedido</h3><p>Informe um nome fictício e gere o Pix de teste. O casal confirma o pagamento pelo painel durante a reserva.</p></li>
-      <li><h3>Acompanhe o sorteio</h3><p>Com os 50 números confirmados, o casal realiza um único sorteio e publica o resultado aqui.</p></li>
+      <li><h3>Escolha suas cotas</h3><p>Selecione as disponíveis entre 01 e 50.</p></li>
+      <li><h3>Pague pelo Pix</h3><p>Use o QR Code, o código Pix Copia e Cola ou abra o link do Mercado Pago.</p></li>
+      <li><h3>Acompanhe o pedido</h3><p>A confirmação do Pix registra as cotas em seu nome. Se uma delas já tiver sido atribuída, o site solicita a devolução integral do seu pedido.</p></li>
     </ol>
   </section>
   <dialog id="checkout" aria-labelledby="checkout-title">
     <button class="close" type="button" aria-label="Fechar checkout" data-close>×</button>
-    <h2 id="checkout-title">Informe seu nome</h2>
+    <h2 id="checkout-title">Dados do presente</h2>
     <div id="checkout-summary" class="checkout-summary"></div>
-    <p class="notice">O pedido fica registrado em seu nome ao gerar o Pix de teste.</p>
+    <p class="notice">As cotas são atribuídas após a confirmação do Pix. Se uma delas já tiver sido atribuída, o site solicita a devolução integral pelo Mercado Pago.</p>
     <form id="checkout-form" class="form">
-      <label>Nome no pedido<input name="name" type="text" required minlength="2" maxlength="100"
-        autocomplete="off" placeholder="Ex.: Ana Exemplo" aria-describedby="name-hint"></label>
-      <small id="name-hint">Use um nome fictício nesta demonstração.</small>
+      <label>Nome no pedido<input name="name" type="text" required minlength="2" maxlength="100" autocomplete="name"></label>
+      <label>E-mail do pagador<input name="email" type="email" required maxlength="150" autocomplete="email"
+        aria-describedby="payment-email"></label>
+      <small id="payment-email">O Mercado Pago usa esse e-mail para emitir a cobrança.</small>
       <p role="alert" hidden></p>
-      <button type="submit" class="button">Gerar Pix de teste</button>
+      <button type="submit" class="button">Gerar Pix</button>
       <a href="#como-funciona" data-close>Como funciona</a>
     </form>
   </dialog>`;
@@ -71,7 +69,6 @@ export async function campaignScreen() {
   const trigger = main.querySelector('#checkout-trigger');
   const numbers = () => [...selected].sort((a, b) => a - b);
   let rendered = '';
-  let resultMarkup = '';
   let submitting = false;
 
   function render() {
@@ -85,32 +82,23 @@ export async function campaignScreen() {
       }
       rendered = gridMarkup;
     }
-    main.querySelector('#progress-text').textContent = `${campaign.confirmed} de ${campaign.size} números confirmados`;
+    main.querySelector('#progress-text').textContent = `${campaign.confirmed} de ${campaign.size} cotas confirmadas`;
     main.querySelector('#progress').value = campaign.confirmed;
     const count = selected.size;
-    const labels = count ? `${count} ${count === 1 ? 'número' : 'números'} · ${list(numbers())}` : 'Nenhum número selecionado';
+    const labels = count ? `${count} ${count === 1 ? 'cota' : 'cotas'} · ${list(numbers())}` : 'Nenhuma cota selecionada';
     const selectionLabel = main.querySelector('#selection-list');
     if (selectionLabel.textContent !== labels) selectionLabel.textContent = labels;
     main.querySelector('.selection').classList.toggle('has-numbers', count > 0);
     main.querySelector('#subtotal').textContent = money(count * campaign.unit);
-    trigger.disabled = !count || campaign.closed;
-    const panel = main.querySelector('#public-result');
-    panel.hidden = !campaign.closed;
-    const markup = campaign.result ? `<div class="winner-public"><span class="winner-number">${pad(campaign.result.winner)}</span>
-      <div><h3>Número sorteado</h3><p>Sorteio realizado em ${date(campaign.result.drawnAt)} (Brasília).</p></div></div>` :
-      `<p class="notice">${closedMessage}</p>`;
-    if (markup !== resultMarkup) {
-      panel.innerHTML = markup;
-      resultMarkup = markup;
-    }
-    main.querySelector('#hero-cta').innerHTML = (campaign.result ? 'Ver resultado' : campaign.closed ? 'Acompanhar sorteio' : 'Escolher meus números') +
-      ' <span aria-hidden="true">↓</span>';
+    trigger.disabled = !count || !campaign.paymentReady;
+    message(main.querySelector('#campaign-notice'), !campaign.paymentReady ? 'Os pagamentos ainda estão sendo configurados.' :
+      campaign.confirmed === campaign.size ? 'Todas as cotas foram confirmadas. Obrigado pelos presentes!' : '');
   }
 
   let latestRequest = 0;
   async function refresh() {
     const request = ++latestRequest;
-    const current = await api('/campaign');
+    const current = await api('/presentes');
     if (request !== latestRequest) return;
     campaign = current;
     const changed = current.numbers.filter(item => item.state !== 'available' && selected.has(item.number));
@@ -154,7 +142,7 @@ export async function campaignScreen() {
       }
       submitting = true;
       try {
-        const { token } = await api('/orders', { ...input, key: requestKey });
+        const { token } = await api('/presentes/pedidos', { ...input, key: requestKey });
         location.assign('/pedido/' + token);
       } catch (error) {
         if (error.status !== 409) throw error;
@@ -174,88 +162,62 @@ export async function campaignScreen() {
   }, 5000);
 }
 
-function drawTestPattern(canvas, key) {
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  let seed = [...key].reduce((value, char) => Math.imul(value, 31) + char.charCodeAt(0), 5);
-  context.fillStyle = '#f8f8f3';
-  context.fillRect(0, 0, 144, 144);
-  context.fillStyle = '#354b3f';
-  for (let y = 0; y < 22; y++) {
-    for (let x = 0; x < 22; x++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      if (seed > 2080000000) context.fillRect(6 + x * 6, 6 + y * 6, 6, 6);
-    }
-  }
-  context.fillStyle = '#f8f8f3';
-  context.fillRect(0, 60, 144, 24);
-  context.fillStyle = '#354b3f';
-  context.font = 'bold 13px sans-serif';
-  context.textAlign = 'center';
-  context.fillText('PIX DE TESTE', 72, 77);
-}
-
 export async function orderScreen(token) {
-  document.title = 'Meu pedido | Rifa de casamento';
-  let previousStatus;
-  let delta = 0;
-  let expiresAt = 0;
-  function countdown() {
-    const timer = main.querySelector('#timer');
-    if (!timer) return;
-    const seconds = Math.max(0, Math.ceil((expiresAt - (Date.now() + delta)) / 1000));
-    timer.textContent = `${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
-  }
+  document.title = 'Meu presente | Jeremias & Yasmin';
+  const path = '/presentes/pedidos/' + encodeURIComponent(token);
+  let previousView = '';
+  let loading = false;
   async function refresh() {
-    const [order, campaign] = await Promise.all([api('/orders/' + token), api('/campaign')]);
-    delta = campaign.serverNow - Date.now();
-    expiresAt = order.expiresAt;
-    if (previousStatus === order.status) return countdown();
-    previousStatus = order.status;
-    const pending = order.status === 'pending';
-    const approved = order.status === 'approved';
+    if (loading) return;
+    loading = true;
+    let order;
+    try { order = await api(path); } finally { loading = false; }
+    const view = JSON.stringify(order);
+    if (view === previousView) return;
+    previousView = view;
+    const payment = order.payment;
+    const approved = order.status === 'confirmed';
     main.innerHTML = `<section class="receipt surface" aria-labelledby="order-title">
       <img class="receipt-mark" src="/brand/concha-oficial.svg" alt="" width="40" height="39">
-      <h1 id="order-title">${approved ? 'Comprovante de teste' : pending ? 'Pix de teste' : 'Seu pedido'}</h1>
+      <h1 id="order-title">${approved ? 'Presente confirmado' : payment ? 'Pague pelo Pix' : 'Seu presente'}</h1>
       <p role="status" class="status-chip ${order.status}">${statuses[order.status]}</p>
       <dl class="receipt-data">
         <div><dt>Referência do pedido</dt><dd class="order-code">${escape(order.ref)}</dd></div>
         <div><dt>Nome no pedido</dt><dd>${escape(order.name)}</dd></div>
-        <div><dt>${approved ? 'Números confirmados' : 'Números do pedido'}</dt><dd>${list(order.numbers)}</dd></div>
+        <div><dt>${approved ? 'Cotas confirmadas' : 'Cotas do pedido'}</dt><dd>${list(order.numbers)}</dd></div>
         <div><dt>Total</dt><dd>${money(order.amount)}</dd></div>
         ${approved ? `<div><dt>Confirmação (Brasília)</dt><dd>${date(order.confirmedAt)}</dd></div>` : ''}
-        ${pending ? '<div><dt>Tempo restante</dt><dd id="timer" aria-label="Minutos e segundos restantes"></dd></div>' : ''}
       </dl>
-      ${pending ? `<div class="pix-block">
-        <canvas id="test-qr" width="144" height="144" aria-label="Ilustração de QR simulado, inválido em aplicativos bancários" role="img"></canvas>
-        <div><p>QR simulado. Este código é inválido em aplicativos bancários.</p>
-          <label class="code-label">Código Pix de teste<input id="test-code" readonly value="${escape(order.testCode)}"></label>
-          <button class="button" id="copy" type="button">Copiar código Pix de teste</button>
+      ${payment ? `<div class="pix-block">
+        ${payment.qr ? `<img src="/api${path}/qr" width="144" height="144" alt="QR Code do Pix deste pedido">` : ''}
+        <div>
+          <a class="button" href="${escape(payment.url)}" target="_blank" rel="noopener noreferrer">Abrir no Mercado Pago</a>
+          <label class="code-label">Pix Copia e Cola<input id="pix-code" readonly value="${escape(payment.code)}"></label>
+          <button class="button secondary" id="copy" type="button">Copiar código Pix</button>
           <p id="copy-status" role="status" hidden></p>
         </div></div>` : ''}
       <p class="muted">Guarde este link privado para acompanhar o pedido.</p>
-      <a class="button secondary" href="/">Voltar à rifa</a>
+      <a class="button secondary" href="/">Voltar aos presentes</a>
     </section>`;
-    if (pending) {
-      drawTestPattern(main.querySelector('canvas'), order.paymentRef);
+    if (payment) {
       main.querySelector('#copy').addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(order.testCode);
-          message(main.querySelector('#copy-status'), 'Código de teste copiado.');
+          await navigator.clipboard.writeText(payment.code);
+          message(main.querySelector('#copy-status'), 'Código Pix copiado.');
         } catch {
-          main.querySelector('#test-code').select();
-          message(main.querySelector('#copy-status'), 'Selecione e copie o código de teste.');
+          main.querySelector('#pix-code').select();
+          message(main.querySelector('#copy-status'), 'Selecione e copie o código Pix.');
         }
       });
     }
-    countdown();
   }
   await refresh();
-  setInterval(countdown, 1000);
-  const poll = setInterval(() => refresh().catch(error => {
-    if (error.status === 401 || error.status === 404) {
-      clearInterval(poll);
-      showError(error);
-    }
-  }), 4000);
+  const poll = setInterval(() => {
+    if (!document.hidden) refresh().catch(error => {
+      if (error.status === 404) {
+        clearInterval(poll);
+        showError(error);
+      }
+    });
+  }, 9000);
 }

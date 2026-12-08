@@ -27,7 +27,7 @@ test('a versão hospedada inicia vazia e retenta gravações concorrentes com o 
       etag = randomUUID();
     }
   };
-  const makeHandler = () => makeApi({ secure: true, config: { admins: { yasmin: hashCredential('senha-ficticia') } },
+  const makeHandler = () => makeApi({ secure: true, demo: true, config: { admins: { yasmin: hashCredential('senha-ficticia') } },
     accessStore: makeBlobStore({ blob, secret: 'segredo-teste-blob' }) });
   const api = makeHandler();
   const request = (path, body, cookie) => new Request('https://rifajemin.example' + path, body === undefined ?

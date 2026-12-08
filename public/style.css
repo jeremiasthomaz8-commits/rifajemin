@@ -133,6 +133,7 @@ main { min-height: 56vh; }
 .campaign-strip span { font-size: .78rem; color: var(--muted); font-weight: 600; }
 .campaign-strip strong { font: 400 clamp(1.24rem, 4vw, 1.75rem)/1.1 var(--display); letter-spacing: -.043em; }
 .campaign-strip .progress-wrap { grid-column: 1 / -1; }
+.gift-strip .progress-wrap { grid-column: auto; }
 progress { width: 100%; height: .45rem; appearance: none; border: 0; border-radius: 99px; overflow: hidden; background: #d2d9cf; color: var(--green); }
 progress::-webkit-progress-bar { background: #d2d9cf; }
 progress::-webkit-progress-value { border-radius: 99px; background: #5b7665; }
@@ -160,7 +161,6 @@ progress::-moz-progress-bar { border-radius: 99px; background: #5b7665; }
 .tile small { position: absolute; inset: .04rem .24rem auto auto; font-size: .62rem; line-height: 1.25; }
 .available { background: var(--surface); color: var(--green); }
 button.available:hover { background: #e9eee2; border-color: var(--green); }
-.reserved { background: #ecebe4; color: #545a54; border-style: dashed; }
 .confirmed { background: #deebf1; color: #304d5c; border-color: #a9bfc9; }
 .selected, button.selected:hover { background: var(--green); color: #fff; border-color: var(--green); }
 .selection {
@@ -231,7 +231,11 @@ input, select, textarea {
 .status-chip.pending { background: #efecdf; color: #575038; }
 .pix-block { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; }
 .pix-block > div { flex: 1 1 13rem; display: grid; justify-items: start; gap: .65rem; min-width: 0; }
-.pix-block canvas { border: 1px solid var(--rule); border-radius: .45rem; }
+.pix-block img { border: 1px solid var(--rule); border-radius: .45rem; }
+.draw-code { display: block; overflow-wrap: anywhere; }
+.invite-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.invite-list { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 18rem; overflow: auto; }
+.invite-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem 0; }
 .code-label { width: 100%; }
 .code-label input { font-size: .85rem; }
 
@@ -282,6 +286,9 @@ td small { display: block; color: var(--muted); white-space: nowrap; }
   }
   .hero p { max-width: 22rem; }
 }
+@media (max-width: 410px) {
+  nav a[href="/#como-funciona"] { display: none; }
+}
 @media (max-width: 759px) {
   .selection.has-numbers { position: sticky; bottom: 0; box-shadow: 0 -7px 28px #283d361a; }
   .tile { scroll-margin-bottom: 8rem; }
@@ -299,6 +306,7 @@ td small { display: block; color: var(--muted); white-space: nowrap; }
   .grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .admin-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .filters { grid-template-columns: .55fr 1fr 1.2fr; }
+  .gift-filters { grid-template-columns: minmax(0, 1fr) minmax(0, .65fr); }
 }
 @media (min-width: 760px) {
   .wrap { width: min(100% - 4rem, 71rem); }
@@ -307,6 +315,7 @@ td small { display: block; color: var(--muted); white-space: nowrap; }
   .hero h1 { font-size: clamp(3.3rem, 6.9vw, 5.95rem); }
   .hero p { margin-block: 1rem 1.35rem; font-size: 1.06rem; }
   .campaign-strip { grid-template-columns: .85fr 1.1fr 1.3fr; padding-block: 1.025rem; padding-inline: 1.5rem; }
+  .gift-strip { grid-template-columns: .65fr 1.35fr; }
   .campaign-strip > :nth-child(2) { padding-left: 1.4rem; }
   .campaign-strip .progress-wrap { grid-column: auto; padding-left: 1.4rem; border-left: 1px solid var(--rule); gap: .5rem; }
   .numbers-section { margin-top: 1.85rem; }

@@ -1,20 +1,15 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { makePresentsStore } from './presents-store.mjs';
+import { DemoError } from './demo-error.mjs';
+export { DemoError } from './demo-error.mjs';
 
 const migrations = new URL('./migrations/', import.meta.url);
 const fixture = new URL('./fixtures/campaign.json', import.meta.url);
 const paymentStatuses = new Set(['pending', 'approved', 'expired', 'cancelled', 'refunded']);
 const currency = 'BRL';
 const digest = value => createHash('sha256').update(value).digest('hex');
-
-export class DemoError extends Error {
-  constructor(status, message, details = {}) {
-    super(message);
-    this.status = status;
-    this.details = details;
-  }
-}
 
 export function openStore({ path = ':memory:', snapshot, secret, holdMs = 30 * 60_000, clock = Date.now }) {
   const db = new DatabaseSync(path);
@@ -388,7 +383,8 @@ export function openStore({ path = ':memory:', snapshot, secret, holdMs = 30 * 6
     }
   }
 
-  return { createOrder, getOrder, publicState, dashboard, simulate, queueTestEvent, reconcile,
+  return { presents: makePresentsStore({ run, get, all, transaction, clock, secret }),
+    createOrder, getOrder, publicState, dashboard, simulate, queueTestEvent, reconcile,
     resolve, drawWinner, updateDraw, createSession, getSession, revokeSession, seed,
     loginAttempts, recordLoginFailure, clearLoginFailures, changes, snapshot: () => db.serialize(), close: () => db.close() };
 }

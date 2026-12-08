@@ -22,7 +22,7 @@ async function demo(t, { withSeed = false } = {}) {
   let time = Date.UTC(2026, 11, 8, 18);
   const store = openStore({ path: ':memory:', secret: 'segredo-de-teste', clock: () => time, holdMs: 60_000 });
   if (withSeed) store.seed();
-  const server = makeServer({ store, config, reconcileMs: 15 });
+  const server = makeServer({ store, config, reconcileMs: 15, demo: true });
   await new Promise((resolve, reject) => server.listen(0, '127.0.0.1', resolve).once('error', reject));
   t.after(async () => {
     await new Promise(resolve => server.close(resolve));

@@ -9,11 +9,12 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export const states = {
   available: ['Disponível', '○'], selected: ['Selecionado', '✓'],
-  reserved: ['Reservado', '–'], confirmed: ['Confirmado', '●']
+  confirmed: ['Confirmado', '●']
 };
 export const statuses = {
-  pending: 'Aguardando confirmação', approved: 'Pagamento de teste confirmado',
-  expired: 'Pedido expirado', cancelled: 'Pedido cancelado', refunded: 'Pagamento de teste reembolsado'
+  creating: 'Preparando Pix', pending: 'Aguardando pagamento', confirmed: 'Pix confirmado',
+  closed: 'Pagamento encerrado', review: 'Pagamento em análise',
+  refund_pending: 'Cota indisponível · devolução em andamento', refunded: 'Pagamento devolvido'
 };
 
 export async function api(path, body) {
@@ -62,12 +63,12 @@ export function legend() {
 }
 
 export function adminLogin() {
-  document.title = 'Painel do casal | Rifa de casamento';
+  document.title = 'Painel do casal | Jeremias & Yasmin';
   main.innerHTML = `<section class="login-layout" aria-labelledby="login-title">
     <div class="login-copy">
       <img src="/brand/concha-oficial.svg" alt="" width="40" height="36">
       <h1 id="login-title">Painel do casal</h1>
-      <p>Entre com seu acesso individual para acompanhar os pedidos e realizar o sorteio de teste.</p>
+      <p>Entre com seu acesso individual para acompanhar os presentes e gerenciar os convites do sorteio.</p>
     </div>
     <form class="surface form" id="login">
       <label>Quem está entrando?
@@ -90,5 +91,5 @@ export function adminLogin() {
 
 export function showError(error) {
   main.innerHTML = `<section class="surface receipt"><h1>Algo deu errado</h1>
-    <p role="alert">${escape(error.message)}</p><a class="button" href="/">Voltar à rifa</a></section>`;
+    <p role="alert">${escape(error.message)}</p><a class="button" href="/">Voltar aos presentes</a></section>`;
 }

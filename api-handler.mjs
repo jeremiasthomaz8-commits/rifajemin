@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { hashCredential } from './setup.mjs';
 import { DemoError } from './store.mjs';
+import { makePresentsRoutes } from './presents-api.mjs';
 
 export const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -44,7 +45,8 @@ function matches(password, record) {
   return timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(record.hash, 'hex'));
 }
 
-export function makeApi({ accessStore, config, secure = false }) {
+export function makeApi({ accessStore, config, secure = false, provider = null, demo = false }) {
+  const presents = makePresentsRoutes({ accessStore, provider, json, sessionToken });
   function sessionCookie(session) {
     return { 'Set-Cookie': `rifa_admin=${session?.token ?? ''}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${session?.maxAge ?? 0}${secure ? '; Secure' : ''}` };
   }
@@ -54,8 +56,11 @@ export function makeApi({ accessStore, config, secure = false }) {
     const post = request.method === 'POST';
     const origin = request.headers.get('origin');
     try {
-      if (post && origin && origin !== url.origin) throw new DemoError(403, 'Origem inválida.');
-      const input = post ? await readJson(request) : null;
+      const webhook = post && path === '/api/mercado-pago/webhook';
+      if (post && !webhook && origin && origin !== url.origin) throw new DemoError(403, 'Origem inválida.');
+      const input = post && !webhook ? await readJson(request) : null;
+      const response = await presents(request, path, input);
+      if (response) return response;
       return await accessStore(store => {
         const token = sessionToken(request);
         const admin = store.getSession(token);
@@ -80,6 +85,7 @@ export function makeApi({ accessStore, config, secure = false }) {
             store.revokeSession(token);
             return json({ ok: true }, 200, sessionCookie(null));
           }
+          if (!demo) throw new DemoError(404, 'Página não encontrada.');
           if (request.method === 'GET' && path === '/api/admin/dashboard') return json(store.dashboard(actor));
           if (post && path === '/api/admin/simulate') {
             const { ref, status } = input;
@@ -95,9 +101,9 @@ export function makeApi({ accessStore, config, secure = false }) {
             return json(store.updateDraw(actor, path.split('/').pop()));
           }
         }
-        if (request.method === 'GET' && path === '/api/campaign') return json(store.publicState());
-        if (post && path === '/api/orders') return json(store.createOrder(input));
-        if (request.method === 'GET' && /^\/api\/orders\/[A-Za-z0-9._-]+$/.test(path)) {
+        if (demo && request.method === 'GET' && path === '/api/campaign') return json(store.publicState());
+        if (demo && post && path === '/api/orders') return json(store.createOrder(input));
+        if (demo && request.method === 'GET' && /^\/api\/orders\/[A-Za-z0-9._-]+$/.test(path)) {
           return json(store.getOrder(path.split('/').pop()));
         }
         throw new DemoError(404, 'Página não encontrada.');

@@ -8,6 +8,7 @@
   "rewrites": [
     { "source": "/api/:route*", "destination": "/api/index?route=:route*" },
     { "source": "/painel", "destination": "/index.html" },
+    { "source": "/sorteio", "destination": "/index.html" },
     { "source": "/pedido/:token", "destination": "/index.html" }
   ],
   "headers": [

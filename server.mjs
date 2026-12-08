@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { databasePath, loadConfig } from './setup.mjs';
 import { makeApi, json, securityHeaders } from './api-handler.mjs';
 import { DemoError, openStore } from './store.mjs';
+import { createMercadoPago } from './mercado-pago.mjs';
 
 const publicFolder = fileURLToPath(new URL('./public/', import.meta.url));
 const types = {
@@ -14,16 +15,16 @@ const types = {
   '.webp': 'image/webp', '.woff2': 'font/woff2'
 };
 
-export function makeServer({ store, config, reconcileMs = 5000 }) {
-  const api = makeApi({ config, accessStore: work => work(store) });
-  const timer = setInterval(() => {
+export function makeServer({ store, config, reconcileMs = 5000, provider, demo = false }) {
+  const api = makeApi({ config, demo, provider, accessStore: work => work(store) });
+  const timer = demo ? setInterval(() => {
     try {
       store.reconcile();
     } catch {
       console.error('A conciliação de pagamentos de teste será tentada novamente.');
     }
-  }, reconcileMs);
-  timer.unref();
+  }, reconcileMs) : null;
+  timer?.unref();
 
   const server = createServer(async (req, res) => {
     let response;
@@ -37,7 +38,7 @@ export function makeServer({ store, config, reconcileMs = 5000 }) {
         response = await api(request, { client: req.socket.remoteAddress });
       } else {
         if (!['GET', 'HEAD'].includes(req.method)) throw new DemoError(405, 'Método não permitido.');
-        const page = path === '/' || path === '/painel' || /^\/pedido\/[A-Za-z0-9._-]+$/.test(path);
+        const page = path === '/' || path === '/painel' || path === '/sorteio' || /^\/pedido\/[A-Za-z0-9._-]+$/.test(path);
         const file = resolve(publicFolder, page ? 'index.html' : '.' + path);
         if (!file.startsWith(resolve(publicFolder) + sep) || !types[extname(file)]) {
           throw new DemoError(404, 'Página não encontrada.');
@@ -76,7 +77,8 @@ function main() {
     return;
   }
   const store = openStore({ path: databasePath(), secret: config.secret, holdMs: holdMinutes * 60_000 });
-  const server = makeServer({ store, config });
+  const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET });
+  const server = makeServer({ store, config, provider });
   server.once('close', () => store.close());
   server.listen(port, '127.0.0.1', () => console.log(`Demonstração privada aberta em http://127.0.0.1:${port}/`));
 }

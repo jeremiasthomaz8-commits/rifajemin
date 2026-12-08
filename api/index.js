@@ -1,6 +1,7 @@
 import { makeApi, json } from '../api-handler.mjs';
 import { makeBlobStore } from '../blob-store.mjs';
 import { hashCredential } from '../setup.mjs';
+import { createMercadoPago } from '../mercado-pago.mjs';
 
 let handle;
 
@@ -11,10 +12,11 @@ export default {
       const hold = Number(process.env.RIFA_HOLD_MINUTES ?? '30');
       if (!token || !secret || secret.length < 32 || !password || password.length < 8 || password.length > 160 ||
           !Number.isInteger(hold) || hold < 1 || hold > 120) {
-        return json({ message: 'Demonstração em configuração.' }, 503);
+        return json({ message: 'A página está em configuração.' }, 503);
       }
       const credential = hashCredential(password);
-      handle = makeApi({ secure: true, config: { admins: { jeremias: credential, yasmin: credential } },
+      const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET });
+      handle = makeApi({ secure: true, provider, config: { admins: { jeremias: credential, yasmin: credential } },
         accessStore: makeBlobStore({ token, secret, holdMs: hold * 60_000 }) });
     }
     const url = new URL(request.url);
