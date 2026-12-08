@@ -1,13 +1,13 @@
 import { api, date, escape, main, money, perform } from './ui.mjs';
 
 export async function drawScreen() {
-  document.title = 'Sorteio dos convidados | Jeremias & Yasmin';
+  document.title = 'Rifa gratuita do casamento | Jeremias & Yasmin';
   const data = await api('/sorteio');
   const code = new URLSearchParams(location.hash.slice(1)).get('convite') ?? '';
   main.innerHTML = `<section class="receipt surface" aria-labelledby="draw-title">
     <img class="receipt-mark" src="/brand/concha-oficial.svg" alt="" width="40" height="39">
-    <h1 id="draw-title">Sorteio dos convidados</h1>
-    <p class="muted">A inscrição é gratuita. Cada convidado pode participar uma vez com o convite enviado pelo casal.</p>
+    <h1 id="draw-title">Rifa gratuita do casamento</h1>
+    <p class="muted">O sorteio acontece no dia do casamento. Cada convidado pode participar uma vez com o convite enviado pelo casal.</p>
     <p class="notice">Prêmio de ${money(data.prize)}. Os presentes do casamento são independentes desta dinâmica.</p>
     ${data.result ? `<div class="winner-public"><div><h3>Código sorteado</h3>
       <strong class="draw-code">${escape(data.result.code)}</strong><p>${date(data.result.date)} (Brasília)</p></div></div>`

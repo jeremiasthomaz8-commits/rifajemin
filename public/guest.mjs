@@ -10,7 +10,10 @@ export async function campaignScreen() {
     <div class="hero-copy">
       <h1 id="hero-title">Presentes de <span class="title-break">casamento<span class="title-dot">.</span></span></h1>
       <p>Escolha uma ou mais cotas para presentear Jeremias e Yasmin pelo Pix.</p>
-      <a class="button" href="#numeros">Escolher minhas cotas <span aria-hidden="true">↓</span></a>
+      <div class="row hero-actions">
+        <a class="button" href="#numeros">Escolher minhas cotas <span aria-hidden="true">↓</span></a>
+        <a class="hero-draw-link" href="/sorteio">Rifa gratuita no casamento</a>
+      </div>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="photo-arch"><img src="/brand/monograma-principal.svg" alt=""></div>
@@ -46,6 +49,13 @@ export async function campaignScreen() {
       <li><h3>Pague pelo Pix</h3><p>Use o QR Code, o código Pix Copia e Cola ou abra o link do Mercado Pago.</p></li>
       <li><h3>Acompanhe o pedido</h3><p>A confirmação do Pix registra as cotas em seu nome. Se uma delas já tiver sido atribuída, o site solicita a devolução integral do seu pedido.</p></li>
     </ol>
+    <div class="wedding-draw">
+      <div>
+        <h3>Rifa no dia do casamento</h3>
+        <p>Todos os convidados podem participar gratuitamente, com uma chance por pessoa. Use o convite enviado pelo casal para se inscrever e acompanhe o resultado na página da rifa.</p>
+      </div>
+      <a class="button secondary" href="/sorteio">Acessar a rifa gratuita</a>
+    </div>
   </section>
   <dialog id="checkout" aria-labelledby="checkout-title">
     <button class="close" type="button" aria-label="Fechar checkout" data-close>×</button>
