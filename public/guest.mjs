@@ -24,7 +24,7 @@ export async function campaignScreen() {
     </div>
   </section>
   <section class="numbers-section" id="numeros" aria-labelledby="numbers-title">
-    <div class="section-title"><h2 id="numbers-title">Escolha seus presentes</h2><p>Você pode incluir várias cotas no mesmo Pix.</p></div>
+    <div class="section-title"><h2 id="numbers-title">Escolha suas cotas</h2><p>Você pode incluir várias cotas no mesmo Pix.</p></div>
     <p class="notice" id="campaign-notice" role="status" hidden></p>
     <div class="number-layout">
       <div>
