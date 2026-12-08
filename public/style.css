@@ -232,9 +232,9 @@ input, select, textarea {
 .pix-block > div { flex: 1 1 13rem; display: grid; justify-items: start; gap: .65rem; min-width: 0; }
 .pix-block img { border: 1px solid var(--rule); border-radius: .45rem; }
 .draw-code { display: block; overflow-wrap: anywhere; }
-.invite-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
-.invite-list { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 18rem; overflow: auto; }
-.invite-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .35rem 0; }
+.roster-form { max-width: 35rem; }
+.roster-form .button { justify-self: start; }
+.roster-list { margin: .5rem 0 0; padding-inline-start: 1.2rem; max-height: 18rem; overflow: auto; }
 .code-label { width: 100%; }
 .code-label input { font-size: .85rem; }
 

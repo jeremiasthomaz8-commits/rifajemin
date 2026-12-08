@@ -68,7 +68,7 @@ export function adminLogin() {
     <div class="login-copy">
       <img src="/brand/concha-oficial.svg" alt="" width="40" height="36">
       <h1 id="login-title">Painel do casal</h1>
-      <p>Entre com seu acesso individual para acompanhar os presentes e gerenciar os convites do sorteio.</p>
+      <p>Entre com seu acesso individual para acompanhar os presentes e gerenciar a lista do sorteio.</p>
     </div>
     <form class="surface form" id="login">
       <label>Quem está entrando?

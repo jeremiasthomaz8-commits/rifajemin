@@ -145,71 +145,61 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
     return drawDetails();
   }
 
-  function invite(count) {
-    if (!Number.isInteger(count) || count < 1 || count > 100) throw new DemoError(400, 'Gere de 1 a 100 convites por vez.');
-    return transaction(() => {
-      if (draw()) throw new DemoError(409, 'As inscrições foram encerradas.');
-      for (let i = 0; i < count; i++) {
-        const id = randomUUID();
-        run('INSERT INTO guest_invitations(id, code) VALUES (?, ?)', id, 'C-' + id.replaceAll('-', '').slice(0, 12).toUpperCase());
-      }
-    });
+  function registeredGuests() {
+    return all('SELECT id, name FROM guest_invitations WHERE entered_at IS NOT NULL ORDER BY rowid');
   }
 
-  function enter({ code, name }) {
-    requireDrawRelease();
-    const id = verify('invite', code);
-    if (!id) throw new DemoError(404, 'Convite inválido. Confira o link enviado pelo casal.');
-    const guest = typeof name === 'string' ? name.trim() : '';
-    if (guest.length < 2 || guest.length > 100) throw new DemoError(400, 'Informe seu nome.');
+  function saveGuests(input) {
+    const names = typeof input === 'string' ? input.split(/\r?\n/u).map(name => name.trim().replace(/\s+/gu, ' ')).filter(Boolean) : [];
+    if (!names.length || names.length > 100 || names.some(name => name.length < 2 || name.length > 100)) {
+      throw new DemoError(400, 'Informe de 1 a 100 nomes por vez, um por linha.');
+    }
+    const key = name => name.normalize('NFKC').toLocaleLowerCase('pt-BR');
     return transaction(() => {
-      const row = get('SELECT * FROM guest_invitations WHERE id = ?', id);
-      if (!row) throw new DemoError(404, 'Convite inválido. Confira o link enviado pelo casal.');
-      if (row.name && row.name !== guest) throw new DemoError(409, 'Este convite já foi usado.');
-      if (row.name) return { code: row.code };
-      if (draw()) throw new DemoError(409, 'As inscrições foram encerradas.');
-      run('UPDATE guest_invitations SET name = ?, entered_at = ? WHERE id = ?', guest, clock(), id);
-      return { code: row.code };
+      if (draw()) throw new DemoError(409, 'A lista foi encerrada ao realizar o sorteio.');
+      const existing = new Set(registeredGuests().map(guest => key(guest.name)));
+      let added = 0;
+      for (const name of names) {
+        const nameKey = key(name);
+        if (existing.has(nameKey)) continue;
+        const id = randomUUID();
+        const code = 'C-' + id.replaceAll('-', '').slice(0, 12).toUpperCase();
+        run('INSERT INTO guest_invitations(id, code, name, entered_at) VALUES (?, ?, ?, ?)', id, code, name, clock());
+        existing.add(nameKey);
+        added++;
+      }
+      return { added };
     });
   }
 
   function drawAdmin() {
-    const invitations = all('SELECT * FROM guest_invitations ORDER BY rowid');
     const winner = draw();
-    return { ...drawDetails(), releasedAt: drawRelease()?.released_at ?? null, invitations: invitations.map(row => ({
-      token: sign('invite', row.id), code: row.code, name: row.name, enteredAt: row.entered_at
-    })), winner: winner && { ...get('SELECT code, name FROM guest_invitations WHERE id = ?', winner.winner),
+    return { ...drawDetails(), guests: registeredGuests().map(row => row.name),
+      winner: winner && { ...get('SELECT code, name FROM guest_invitations WHERE id = ?', winner.winner),
       date: winner.drawn_at, actor: winner.actor, entries: JSON.parse(winner.entries).length, publishedAt: winner.published_at } };
-  }
-
-  function releaseDraw(actor) {
-    return transaction(() => {
-      run('INSERT INTO guest_draw_release VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING', clock(), actor);
-      return drawAdmin();
-    });
   }
 
   function drawInvited(actor) {
     return transaction(() => {
-      requireDrawRelease();
       if (draw()) return drawAdmin();
-      const ids = all('SELECT id FROM guest_invitations WHERE entered_at IS NOT NULL ORDER BY id').map(row => row.id);
-      if (!ids.length) throw new DemoError(409, 'Aguarde pelo menos uma inscrição para realizar o sorteio.');
+      const ids = registeredGuests().map(row => row.id);
+      if (!ids.length) throw new DemoError(409, 'Cadastre pelo menos um convidado antes de sortear.');
       run('INSERT INTO guest_draw(id, winner, entries, drawn_at, actor) VALUES (1, ?, ?, ?, ?)',
         ids[randomInt(ids.length)], JSON.stringify(ids), clock(), actor);
       return drawAdmin();
     });
   }
 
-  function publishDraw() {
+  function publishDraw(actor) {
     return transaction(() => {
-      requireDrawRelease();
       if (!draw()) throw new DemoError(409, 'Realize o sorteio antes de publicar.');
-      run('UPDATE guest_draw SET published_at = ? WHERE id = 1 AND published_at IS NULL', clock());
+      const now = clock();
+      run('UPDATE guest_draw SET published_at = ? WHERE id = 1 AND published_at IS NULL', now);
+      run('INSERT INTO guest_draw_release VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING', now, actor);
       return drawAdmin();
     });
   }
 
-  return { readOrder, giftView, giftState, prepareGift, reconcileGift, hasProviderOrder, giftAdmin, drawPublic, invite, enter,
-    drawAdmin, releaseDraw, drawInvited, publishDraw };
+  return { readOrder, giftView, giftState, prepareGift, reconcileGift, hasProviderOrder, giftAdmin, drawPublic,
+    saveGuests, drawAdmin, drawInvited, publishDraw };
 }

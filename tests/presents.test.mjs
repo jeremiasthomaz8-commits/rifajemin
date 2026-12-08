@@ -138,30 +138,35 @@ test('o endereço privado só concilia ordens conhecidas e valida o estado pela 
   assert.equal((await (await call('/presentes/pedidos/' + created.token)).json()).status, 'confirmed');
 });
 
-test('inscrição gratuita usa um convite individual e o sorteio independe de compras', async t => {
-  const { call, login } = app(t);
-  assert.equal((await call('/presentes/pedidos', {})).status, 503);
-  assert.equal((await call('/admin/sorteio/convites', { count: 1 })).status, 401);
+test('o casal cadastra e sorteia a lista inteira, independentemente dos presentes', async t => {
+  const mp = mockProvider();
+  const { call, login } = app(t, mp.provider);
+  const input = { name: 'Pessoa que presenteou', key: randomUUID(), numbers: [3], email: 'ana@example.test' };
+  assert.equal((await call('/presentes/pedidos', input)).status, 200);
+  const orderId = [...mp.orders.keys()][0];
+  mp.pay(orderId);
+  const notice = webhook(orderId);
+  assert.equal((await call(notice.path, {}, undefined, notice.headers)).status, 200);
+  assert.equal((await (await call('/presentes')).json()).confirmed, 1);
+
+  assert.equal((await call('/admin/sorteio/convidados', { names: 'Pessoa Convidada' })).status, 401);
+  assert.equal((await call('/sorteio/inscricao', { name: 'Pessoa Convidada' })).status, 404);
   const cookie = await login();
-  await call('/admin/sorteio/convites', { count: 2 }, cookie);
-  const dashboard = await (await call('/admin/sorteio', undefined, cookie)).json();
-  const [a, b] = dashboard.invitations;
-  assert.equal(dashboard.releasedAt, null);
+  assert.deepEqual((await (await call('/admin/sorteio', undefined, cookie)).json()).guests, []);
+  assert.equal((await call('/admin/sorteio/realizar', {}, cookie)).status, 409);
+  const roster = { names: 'Pessoa Convidada\r\nOutra Convidada\npessoa   convidada' };
+  assert.deepEqual(await (await call('/admin/sorteio/convidados', roster, cookie)).json(), { added: 2 });
+  assert.deepEqual(await (await call('/admin/sorteio/convidados', roster, cookie)).json(), { added: 0 });
+  const guests = (await (await call('/admin/sorteio', undefined, cookie)).json()).guests;
+  assert.deepEqual(guests, ['Pessoa Convidada', 'Outra Convidada']);
   assert.equal((await call('/sorteio')).status, 404);
-  assert.equal((await call('/sorteio/inscricao', { code: a.token, name: 'Convidada' })).status, 404);
-  assert.equal((await call('/admin/sorteio/liberar', {})).status, 401);
-  const opening = await (await call('/admin/sorteio/liberar', {}, cookie)).json();
-  assert.ok(opening.releasedAt > 0);
-  assert.equal((await call('/sorteio')).status, 200);
-  const registered = await (await call('/sorteio/inscricao', { code: a.token, name: 'Convidada' })).json();
-  assert.equal(registered.code, a.code);
-  assert.equal((await call('/sorteio/inscricao', { code: a.token, name: 'Outro nome' })).status, 409);
   const made = await (await call('/admin/sorteio/realizar', {}, cookie)).json();
-  assert.equal(made.winner.code, a.code);
-  assert.equal((await call('/sorteio/inscricao', { code: b.token, name: 'Convidado' })).status, 409);
-  assert.equal((await (await call('/sorteio')).json()).result, null);
+  assert.equal(made.winner.entries, 2);
+  assert.ok(guests.includes(made.winner.name));
+  assert.equal((await call('/admin/sorteio/convidados', { names: 'Outra Pessoa' }, cookie)).status, 409);
+  assert.equal((await call('/sorteio')).status, 404);
   await call('/admin/sorteio/publicar', {}, cookie);
   const result = await (await call('/sorteio')).json();
-  assert.equal(result.result.code, a.code);
+  assert.equal(result.result.code, made.winner.code);
   assert.equal(result.result.name, undefined);
 });

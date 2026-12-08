@@ -67,7 +67,6 @@ export function makePresentsRoutes({ accessStore, provider, json, sessionToken }
       return asset ? qrResponse(row) : json(await use(store => store.giftView(row)));
     }
     if (get && path === '/api/sorteio') return json(await use(store => store.drawPublic()));
-    if (post && path === '/api/sorteio/inscricao') return json(await use(store => store.enter(input)));
     if (!path.startsWith('/api/admin/presentes') && !path.startsWith('/api/admin/sorteio')) return null;
     const session = await accessStore(store => store.getSession(sessionToken(request)));
     if (!session) throw new DemoError(401, 'Entre para continuar.');
@@ -79,15 +78,11 @@ export function makePresentsRoutes({ accessStore, provider, json, sessionToken }
       return json({ ok: true });
     }
     if (get && path === '/api/admin/sorteio') return json(await use(store => store.drawAdmin()));
-    if (post && path === '/api/admin/sorteio/liberar') return json(await use(store => store.releaseDraw(session.admin_id)));
-    if (post && path === '/api/admin/sorteio/convites') {
-      await use(store => store.invite(input.count));
-      return json({ ok: true });
-    }
+    if (post && path === '/api/admin/sorteio/convidados') return json(await use(store => store.saveGuests(input.names)));
     if (post && path === '/api/admin/sorteio/realizar') {
       return json(await use(store => store.drawInvited(session.admin_id)));
     }
-    if (post && path === '/api/admin/sorteio/publicar') return json(await use(store => store.publishDraw()));
+    if (post && path === '/api/admin/sorteio/publicar') return json(await use(store => store.publishDraw(session.admin_id)));
     return null;
   };
 }

@@ -15,26 +15,25 @@ export async function dashboardScreen(actor) {
     if (draw.winner) {
       const { name, code, date: drawnAt, entries, publishedAt, actor: organizer } = draw.winner;
       return `<div class="draw-result"><div><h3>${escape(name)}</h3>
-        <strong class="draw-code">${escape(code)}</strong><p>${entries} inscrições · ${actors[organizer]} · ${date(drawnAt)} (Brasília)</p></div></div>
-        ${publishedAt ? '<p>Resultado publicado.</p>' : draw.releasedAt !== null ?
-        '<button class="button" type="button" data-action="sorteio/publicar">Publicar resultado</button>' : ''}`;
+        <strong class="draw-code">${escape(code)}</strong><p>${entries} ${entries === 1 ? 'convidado' : 'convidados'} · ${actors[organizer]} · ${date(drawnAt)} (Brasília)</p></div></div>
+        ${publishedAt ? '<p>Resultado publicado.</p>' :
+        '<button class="button" type="button" data-action="sorteio/publicar">Publicar resultado</button>'}`;
     }
-    const entered = draw.invitations.filter(invite => invite.name).length;
-    return `<p>Distribua um link individual para cada convidado. ${entered} de ${draw.invitations.length} convites foram usados.</p>
-      <form class="invite-form" id="invites">
-        <label>Quantidade de convites<input type="number" name="count" min="1" max="100" value="1" required></label>
-        <button class="button secondary" type="submit">Gerar links</button>
+    const count = draw.guests.length;
+    return `<p>Cole a lista de convidados do casamento. Cada pessoa cadastrada tem uma chance, independentemente dos presentes.</p>
+      <form class="form roster-form" id="guest-roster">
+        <label>Convidados, um nome por linha<textarea name="names" rows="4" maxlength="5000" autocomplete="off" required></textarea></label>
+        <button class="button secondary" type="submit">Adicionar convidados</button>
+        <p role="alert" hidden></p>
       </form>
-      ${draw.invitations.length ? `<details><summary>Ver links dos convidados</summary>
-        <ul class="invite-list">${draw.invitations.map(invite => `<li>
-          <span>${escape(invite.name || invite.code)}</span>
-          <button class="button secondary small" type="button" data-invite="${escape(invite.token)}">Copiar link</button>
-        </li>`).join('')}</ul></details>` : ''}
-      <button id="open-draw" class="button" type="button" ${entered && draw.releasedAt !== null ? '' : 'disabled'}>Encerrar inscrições e sortear</button>
+      ${count ? `<details><summary>${count} ${count === 1 ? 'convidado cadastrado' : 'convidados cadastrados'}</summary>
+        <ul class="roster-list">${draw.guests.map(name => `<li>${escape(name)}</li>`).join('')}</ul></details>` :
+        '<p class="muted">Nenhum convidado cadastrado.</p>'}
+      <button id="open-draw" class="button" type="button" ${count ? '' : 'disabled'}>Sortear convidados</button>
       <dialog id="draw-dialog" aria-labelledby="confirm-draw-title">
         <button class="close" type="button" data-close aria-label="Fechar confirmação">×</button>
         <h2 id="confirm-draw-title">Confirmar sorteio</h2>
-        <p>As inscrições serão encerradas. Cada uma das ${entered} pessoas inscritas terá uma chance de ganhar o prêmio de ${money(draw.prize)}.</p>
+        <p>O sorteio vai incluir toda a lista de ${count} ${count === 1 ? 'convidado cadastrado' : 'convidados cadastrados'}. Cada pessoa tem uma chance de ganhar ${money(draw.prize)}.</p>
         <form class="form" id="confirm-draw">
           <button class="button" type="submit">Confirmar sorteio</button>
           <p role="alert" hidden></p>
@@ -73,10 +72,6 @@ export async function dashboardScreen(actor) {
       <section class="surface admin-card draw-section" aria-labelledby="admin-draw-title">
         <h2 id="admin-draw-title">Sorteio gratuito dos convidados</h2>
         <p>Prêmio de ${money(draw.prize)}</p>
-        ${draw.releasedAt === null ?
-          `<p>A página de inscrição está oculta. Gere os convites agora e libere o acesso no dia do casamento.</p>
-          <button class="button" id="release-draw" type="button">Liberar inscrições</button>` :
-          `<p>Inscrições liberadas em ${date(draw.releasedAt)} (Brasília).</p>`}
         ${drawPanel()}
       </section>
     </section>`;
@@ -126,9 +121,8 @@ export async function dashboardScreen(actor) {
   main.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    if (form.id === 'invites') {
-      perform(form, fields => action('sorteio/convites', { count: Number(fields.get('count')) }, 'Links gerados.'),
-        main.querySelector('#admin-feedback'));
+    if (form.id === 'guest-roster') {
+      perform(form, fields => action('sorteio/convidados', { names: fields.get('names') }, 'Lista de convidados atualizada.'));
     }
     if (form.id === 'confirm-draw') {
       perform(form, () => action('sorteio/realizar', {}, 'Sorteio realizado.'));
@@ -144,23 +138,12 @@ export async function dashboardScreen(actor) {
         location.reload();
       }
       if (button.id === 'open-draw') main.querySelector('#draw-dialog').showModal();
-      if (button.id === 'release-draw' && window.confirm('Liberar agora o acesso à página de inscrição?')) {
-        await action('sorteio/liberar', {}, 'A página de inscrição foi liberada.');
-      }
       if (button.hasAttribute('data-close')) button.closest('dialog').close();
-      if (button.dataset.action) await action(button.dataset.action, {}, 'Resultado publicado.');
+      if (button.dataset.action && window.confirm('Publicar agora o resultado do sorteio?')) {
+        await action(button.dataset.action, {}, 'Resultado publicado.');
+      }
       if (button.dataset.reconcile) {
         await action('presentes/conciliar', { providerId: button.dataset.reconcile }, 'Pagamento consultado.');
-      }
-      if (button.dataset.invite) {
-        const link = new URL('/sorteio', location.origin);
-        link.hash = 'convite=' + button.dataset.invite;
-        try {
-          await navigator.clipboard.writeText(link.href);
-          message(main.querySelector('#admin-feedback'), 'Link do convite copiado.');
-        } catch {
-          window.prompt('Copie o link do convite', link.href);
-        }
       }
     } catch (error) {
       if (error.status === 401) return location.reload();

@@ -2,7 +2,7 @@
 
 A página de presentes oferece 50 cotas de R$ 20. O Checkout Transparente do Mercado Pago cria uma cobrança Pix para o total das cotas escolhidas e retorna o QR Code, o código Pix Copia e Cola e o link oficial de pagamento. A atribuição de todos os números ocorre em uma transação após a confirmação da cobrança. Se outra pessoa já tiver recebido uma das cotas, o sistema solicita ao Mercado Pago a devolução do valor integral.
 
-No dia do casamento, o casal libera a inscrição em `/painel` e compartilha os convites individuais. Cada link permite uma inscrição gratuita, e todas as inscrições têm a mesma chance.
+O casal cadastra a lista de convidados em `/painel`. Cada convidado da lista tem a mesma chance, independentemente de contribuir com um presente.
 
 ## Configurar o Mercado Pago
 
@@ -16,8 +16,8 @@ O ambiente de produção usa Node.js 24 e o Blob privado conectado ao projeto. A
 ## Usar o painel do casal
 
 1. Em **Pedidos de presente**, acompanhe o nome informado, as cotas, o valor e o estado da cobrança.
-2. Em **Sorteio gratuito dos convidados**, gere um link por pessoa. No dia do casamento, use **Liberar inscrições** e envie os convites individualmente.
-3. Quando a inscrição estiver encerrada para todos, confirme o sorteio e publique o resultado. O código de inscrição sorteado passa a aparecer na página do sorteio. O painel exibe o nome da pessoa.
+2. Em **Sorteio gratuito dos convidados**, cole a lista completa de convidados, um nome por linha, e adicione os nomes.
+3. No dia do casamento, use **Sortear convidados**. O painel exibe o nome da pessoa sorteada. **Publicar resultado** mostra o código vencedor na página do sorteio.
 
 ## Executar localmente
 
