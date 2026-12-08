@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { hashCredential } from './setup.mjs';
 import { DemoError } from './store.mjs';
-import { makePresentsRoutes } from './presents-api.mjs';
+import { makePresentsRoutes, webhookPath } from './presents-api.mjs';
 
 export const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -56,7 +56,7 @@ export function makeApi({ accessStore, config, secure = false, provider = null, 
     const post = request.method === 'POST';
     const origin = request.headers.get('origin');
     try {
-      const webhook = post && path === '/api/mercado-pago/webhook';
+      const webhook = post && webhookPath.test(path);
       if (post && !webhook && origin && origin !== url.origin) throw new DemoError(403, 'Origem inválida.');
       const input = post && !webhook ? await readJson(request) : null;
       const response = await presents(request, path, input);

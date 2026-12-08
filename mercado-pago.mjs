@@ -52,8 +52,9 @@ function normalize(row) {
     updatedAt, status, pix: status === 'pending' ? pixDetails(method) : null };
 }
 
-export function createMercadoPago({ token, webhookSecret, fetcher = fetch }) {
-  if (!token || !webhookSecret) return null;
+export function createMercadoPago({ token, webhookSecret, callbackToken, fetcher = fetch }) {
+  const privateCallback = /^[a-f0-9]{64}$/u.test(callbackToken ?? '');
+  if (!token || (!webhookSecret && !privateCallback)) return null;
 
   async function request(path, { key, body, method = 'GET' } = {}) {
     let response;
@@ -72,21 +73,27 @@ export function createMercadoPago({ token, webhookSecret, fetcher = fetch }) {
     return response.json();
   }
 
-  function hookId(req) {
+  function hookId(req, pathToken = '') {
     const url = new URL(req.url);
     const id = url.searchParams.get('data.id');
+    const denied = () => new DemoError(401, 'Notificação não autenticada.');
+    if (!id || !orderId.test(id)) throw denied();
+    if (privateCallback && (!/^[a-f0-9]{64}$/u.test(pathToken) ||
+        !timingSafeEqual(Buffer.from(callbackToken, 'hex'), Buffer.from(pathToken, 'hex')))) throw denied();
+    if (!webhookSecret) return id;
     const reqId = req.headers.get('x-request-id');
     const pairs = Object.fromEntries((req.headers.get('x-signature') ?? '').split(',').map(part => part.trim().split('=', 2)));
-    if (!id || !orderId.test(id) || !reqId || !/^\d{10,13}$/u.test(pairs.ts ?? '') || !/^[a-f0-9]{64}$/iu.test(pairs.v1 ?? '')) {
-      throw new DemoError(401, 'Assinatura inválida.');
+    if (!reqId || !/^\d{10,13}$/u.test(pairs.ts ?? '') || !/^[a-f0-9]{64}$/iu.test(pairs.v1 ?? '')) {
+      throw denied();
     }
     const manifest = `id:${id.toLowerCase()};request-id:${reqId};ts:${pairs.ts};`;
     const expected = createHmac('sha256', webhookSecret).update(manifest).digest();
-    if (!timingSafeEqual(expected, Buffer.from(pairs.v1, 'hex'))) throw new DemoError(401, 'Assinatura inválida.');
+    if (!timingSafeEqual(expected, Buffer.from(pairs.v1, 'hex'))) throw denied();
     return id;
   }
 
   return {
+    knownOrdersOnly: privateCallback && !webhookSecret,
     async create(row) {
       const amount = (row.amount / 100).toFixed(2);
       const data = await request('/v1/orders', { method: 'POST', key: row.id, body: {

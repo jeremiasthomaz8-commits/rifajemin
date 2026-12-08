@@ -12,7 +12,7 @@ const base = 'https://presentes.example.test';
 const password = 'senha-ficticia';
 const config = { admins: { yasmin: hashCredential(password) } };
 
-function mockProvider() {
+function mockProvider(webhook = { webhookSecret: secret }) {
   const orders = new Map();
   const requests = new Map();
   const refunds = new Set();
@@ -47,7 +47,7 @@ function mockProvider() {
     }
     return Response.json(order);
   };
-  const provider = createMercadoPago({ token: 'token-ficticio', webhookSecret: secret, fetcher });
+  const provider = createMercadoPago({ token: 'token-ficticio', ...webhook, fetcher });
   const pay = id => {
     const order = orders.get(id);
     order.status = 'processed';
@@ -117,6 +117,25 @@ test('as cotas seguem livres até o Pix ser confirmado e o segundo pagamento rec
   const inventory = await (await call('/presentes')).json();
   assert.equal(inventory.confirmed, 3);
   assert.equal(inventory.numbers[19].state, 'available');
+});
+
+test('o endereço privado só concilia ordens conhecidas e valida o estado pela API', async t => {
+  const callbackToken = 'a'.repeat(64);
+  const mp = mockProvider({ callbackToken });
+  const { call } = app(t, mp.provider);
+  const fields = { name: 'Ana Exemplo', key: randomUUID(), numbers: [3], email: 'ana@example.test' };
+  const created = await (await call('/presentes/pedidos', fields)).json();
+  const id = [...mp.orders.keys()][0];
+  const baseHook = '/mercado-pago/webhook';
+  const notify = (segment, orderId = id) => call(baseHook + segment + '?data.id=' + orderId, { status: 'processed' });
+  assert.equal((await notify('')).status, 401);
+  assert.equal((await notify('/' + 'b'.repeat(64))).status, 401);
+  assert.equal((await notify('/' + callbackToken, 'ORDUNKNOWN0123456')).status, 200);
+  assert.equal((await notify('/' + callbackToken)).status, 200);
+  assert.equal((await (await call('/presentes')).json()).confirmed, 0);
+  mp.pay(id);
+  assert.equal((await notify('/' + callbackToken)).status, 200);
+  assert.equal((await (await call('/presentes/pedidos/' + created.token)).json()).status, 'confirmed');
 });
 
 test('inscrição gratuita usa um convite individual e o sorteio independe de compras', async t => {

@@ -1,5 +1,7 @@
 import { DemoError } from './demo-error.mjs';
 
+export const webhookPath = /^\/api\/mercado-pago\/webhook(?:\/([a-f0-9]{64}))?$/u;
+
 export function makePresentsRoutes({ accessStore, provider, json, sessionToken }) {
   const use = work => accessStore(store => work(store.presents));
 
@@ -45,9 +47,13 @@ export function makePresentsRoutes({ accessStore, provider, json, sessionToken }
   return async function routes(request, path, input) {
     const post = request.method === 'POST';
     const get = request.method === 'GET';
-    if (post && path === '/api/mercado-pago/webhook') {
+    const hook = post && webhookPath.exec(path);
+    if (hook) {
       if (!provider) throw new DemoError(503, 'Os pagamentos ainda estão sendo configurados.');
-      const id = provider.hookId(request);
+      const id = provider.hookId(request, hook[1]);
+      // A private callback can request a lookup, but only the authenticated
+      // provider response determines the order state.
+      if (provider.knownOrdersOnly && !(await use(store => store.hasProviderOrder(id)))) return json({ ok: true });
       await reconcile(await provider.get(id));
       return json({ ok: true });
     }

@@ -15,7 +15,8 @@ export default {
         return json({ message: 'A página está em configuração.' }, 503);
       }
       const credential = hashCredential(password);
-      const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET });
+      const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET,
+        callbackToken: process.env.MP_WEBHOOK_ROUTE_TOKEN });
       handle = makeApi({ secure: true, provider, config: { admins: { jeremias: credential, yasmin: credential } },
         accessStore: makeBlobStore({ token, secret, holdMs: hold * 60_000 }) });
     }

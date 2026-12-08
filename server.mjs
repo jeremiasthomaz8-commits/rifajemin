@@ -77,7 +77,8 @@ function main() {
     return;
   }
   const store = openStore({ path: databasePath(), secret: config.secret, holdMs: holdMinutes * 60_000 });
-  const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET });
+  const provider = createMercadoPago({ token: process.env.MP_ACCESS_TOKEN, webhookSecret: process.env.MP_WEBHOOK_SECRET,
+    callbackToken: process.env.MP_WEBHOOK_ROUTE_TOKEN });
   const server = makeServer({ store, config, provider });
   server.once('close', () => store.close());
   server.listen(port, '127.0.0.1', () => console.log(`Demonstração privada aberta em http://127.0.0.1:${port}/`));

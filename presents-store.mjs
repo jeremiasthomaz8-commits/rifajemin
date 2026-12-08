@@ -9,6 +9,7 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 
 export function makePresentsStore({ run, get, all, transaction, clock, secret }) {
   const order = id => get('SELECT * FROM gift_orders WHERE id = ?', id);
+  const hasProviderOrder = id => Boolean(get('SELECT 1 FROM gift_orders WHERE provider_id = ?', id));
   const orderNumbers = id => all('SELECT number FROM gift_order_numbers WHERE order_id = ? ORDER BY number', id).map(x => x.number);
   const draw = () => get('SELECT * FROM guest_draw');
   const drawRelease = () => get('SELECT released_at FROM guest_draw_release WHERE id = 1');
@@ -209,6 +210,6 @@ export function makePresentsStore({ run, get, all, transaction, clock, secret })
     });
   }
 
-  return { readOrder, giftView, giftState, prepareGift, reconcileGift, giftAdmin, drawPublic, invite, enter,
+  return { readOrder, giftView, giftState, prepareGift, reconcileGift, hasProviderOrder, giftAdmin, drawPublic, invite, enter,
     drawAdmin, releaseDraw, drawInvited, publishDraw };
 }
